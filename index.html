@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Immortality — Lua API</title>
+<style>
+:root {
+  --bg: #0a0b16;
+  --bg-grad: #1c1630;
+  --panel: #161824;
+  --panel-2: #1f2231;
+  --border: #2a2d44;
+  --border-strong: #8b5cf6;
+  --accent: #8b5cf6;
+  --accent-2: #a855f7;
+  --accent-soft: #6366f1;
+  --text: #e8e9f1;
+  --text-dim: #b4b9d0;
+  --text-muted: #7d829a;
+  --code-bg: #0e1020;
+  --code-key: #c084fc;
+  --code-str: #86efac;
+  --code-num: #fbbf24;
+  --code-com: #6b7280;
+  --code-fn: #60a5fa;
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --err: #ef4444;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", sans-serif;
+  background: linear-gradient(180deg, var(--bg-grad), var(--bg) 600px) fixed;
+  color: var(--text);
+  line-height: 1.6;
+  font-size: 15px;
+}
+a { color: var(--accent-2); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 32px; display: grid; grid-template-columns: 240px 1fr; gap: 40px; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 18px 22px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+.badge {
+  width: 56px; height: 56px; border-radius: 14px;
+  background: linear-gradient(160deg, var(--accent), var(--accent-soft));
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 22px; color: white; letter-spacing: 0.5px;
+  box-shadow: 0 6px 24px -8px var(--accent);
+}
+.title { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+.subtitle { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; background: rgba(139,92,246,0.15); color: var(--accent-2); font-size: 12px; font-weight: 600; margin-left: 8px; }
+nav { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 60px); overflow-y: auto; padding: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; font-size: 14px; }
+nav h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 1px; font-weight: 700; }
+nav ul { list-style: none; padding: 0; margin: 0 0 18px; }
+nav li { margin: 2px 0; }
+nav a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--text-dim); }
+nav a:hover { background: rgba(139,92,246,0.1); color: var(--text); text-decoration: none; }
+main { min-width: 0; }
+section { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 24px 28px; margin-bottom: 24px; }
+section > h2 { margin: 0 0 6px; font-size: 22px; font-weight: 700; letter-spacing: -0.2px; display: flex; align-items: center; gap: 10px; }
+section > h2::before { content: ""; width: 4px; height: 22px; background: var(--accent); border-radius: 2px; }
+section > .lead { margin-top: 0; color: var(--text-dim); }
+h3 { margin: 22px 0 10px; font-size: 17px; font-weight: 700; color: var(--text); }
+h4 { margin: 14px 0 8px; font-size: 14px; font-weight: 700; color: var(--accent-2); text-transform: uppercase; letter-spacing: 0.5px; }
+code { font-family: "JetBrains Mono", Menlo, Consolas, monospace; background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: 13px; color: var(--accent-2); }
+pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; overflow-x: auto; font-family: "JetBrains Mono", Menlo, Consolas, monospace; font-size: 13.5px; line-height: 1.55; margin: 12px 0 18px; }
+pre code { background: none; padding: 0; color: var(--text); }
+.kw { color: var(--code-key); }
+.str { color: var(--code-str); }
+.num { color: var(--code-num); }
+.com { color: var(--code-com); font-style: italic; }
+.fn { color: var(--code-fn); }
+.id { color: var(--text); }
+.op { color: var(--text-dim); }
+table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 14px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--panel-2); color: var(--text-muted); text-transform: uppercase; font-size: 11px; letter-spacing: 1px; font-weight: 700; }
+tbody tr:hover { background: rgba(139,92,246,0.03); }
+.callout { padding: 12px 16px; border-radius: 8px; margin: 12px 0 18px; border-left: 3px solid var(--accent); background: rgba(139,92,246,0.06); color: var(--text-dim); font-size: 14px; }
+.callout.warn { border-color: var(--warn); background: rgba(245,158,11,0.06); }
+.callout.err { border-color: var(--err); background: rgba(239,68,68,0.06); }
+.callout strong { color: var(--text); }
+.sig { display: inline-block; background: var(--code-bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-family: "JetBrains Mono", monospace; font-size: 13px; margin: 8px 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 1000px) {
+  .wrap { grid-template-columns: 1fr; padding: 18px; }
+  nav { position: static; max-height: none; }
+  .grid2 { grid-template-columns: 1fr; }
+}
+footer { grid-column: 1 / -1; text-align: center; padding: 30px 0; color: var(--text-muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="badge">IM</div>
+  <div>
+    <div class="title">Immortality <span class="pill">Lua API v1.0</span></div>
+    <div class="subtitle">Документация скриптовой системы с примерами для каждой группы функций</div>
+  </div>
+</header>
+
+<nav>
+  <h3>Основное</h3>
+  <ul>
+    <li><a href="#start">Начало работы</a></li>
+    <li><a href="#callbacks">Колбэки</a></li>
+    <li><a href="#resolver">Custom resolver ★</a></li>
+  </ul>
+  <h3>UI</h3>
+  <ul>
+    <li><a href="#ui">ui — табы и элементы</a></li>
+    <li><a href="#widgets">Виджеты</a></li>
+  </ul>
+  <h3>Геймплей</h3>
+  <ul>
+    <li><a href="#entity">entity / player_t</a></li>
+    <li><a href="#globals">globals</a></li>
+    <li><a href="#rage">rage</a></li>
+    <li><a href="#antiaim">antiaim_context_t</a></li>
+  </ul>
+  <h3>Рисование</h3>
+  <ul>
+    <li><a href="#render">render</a></li>
+  </ul>
+  <h3>Утилиты</h3>
+  <ul>
+    <li><a href="#utils">utils</a></li>
+    <li><a href="#files">files</a></li>
+    <li><a href="#json">json</a></li>
+    <li><a href="#network">network</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<section id="start">
+<h2>Начало работы</h2>
+<p class="lead">Скрипты <code>.lua</code> кладутся в <code>&lt;game&gt;/at/scripts/</code>. В меню Scripts жмёшь <strong>Refresh</strong>, потом <strong>Load</strong>.</p>
+
+<h3>Минимальный скрипт</h3>
+<pre><code><span class="kw">local</span> <span class="id">gb</span> <span class="op">=</span> <span class="id">ui</span>.<span class="fn">groupbox</span>(<span class="str">"My script"</span>, <span class="str">"Misc"</span>)
+<span class="kw">local</span> <span class="id">enabled</span> <span class="op">=</span> <span class="id">gb</span>:<span class="fn">checkbox</span>(<span class="str">"Enable"</span>)
+
+<span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"render"</span>, <span class="kw">function</span>()
+    <span class="kw">if not</span> <span class="id">enabled</span>:<span class="fn">get</span>() <span class="kw">then return end</span>
+
+    <span class="kw">local</span> <span class="id">ss</span> <span class="op">=</span> <span class="id">render</span>.<span class="fn">screen_size</span>()
+    <span class="id">render</span>.<span class="fn">text</span>(<span class="num">1</span>, <span class="fn">vector</span>(<span class="id">ss</span>.<span class="id">x</span><span class="op">/</span><span class="num">2</span>, <span class="num">100</span>), <span class="fn">color</span>(<span class="num">255</span>,<span class="num">255</span>,<span class="num">255</span>), <span class="str">"c"</span>, <span class="str">"Hello, Immortality!"</span>)
+<span class="kw">end</span>)
+
+<span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"unload"</span>, <span class="kw">function</span>() <span class="fn">print</span>(<span class="str">"bye"</span>) <span class="kw">end</span>)</code></pre>
+
+<div class="callout"><strong>Совет:</strong> ошибки в колбэках не валят скрипт — они попадают в чит-консоль с префиксом <code>[immortality]</code>. Открой консоль игры (<code>~</code>) чтобы их видеть.</div>
+</section>
+
+<section id="callbacks">
+<h2>Колбэки</h2>
+<p class="lead"><span class="sig">client.add_callback(name, fn)</span></p>
+
+<table>
+<thead><tr><th>Имя</th><th>Аргумент</th><th>Когда</th></tr></thead>
+<tbody>
+<tr><td><code>render</code></td><td>—</td><td>каждый кадр после игрового рендера</td></tr>
+<tr><td><code>createmove</code></td><td><code>user_cmd_t</code></td><td>перед отправкой UserCmd</td></tr>
+<tr><td><code>antiaim</code></td><td><code>antiaim_context_t</code></td><td>переопределение yaw/pitch/desync</td></tr>
+<tr><td><code>resolver</code> <span class="pill">NEW</span></td><td><code>resolver_context_t</code></td><td>финальная коррекция side врага</td></tr>
+<tr><td><code>aim_shot</code></td><td>shot</td><td>сразу после выстрела рейджа</td></tr>
+<tr><td><code>aim_ack</code></td><td>shot</td><td>после ответа сервера (есть <code>miss_reason</code>)</td></tr>
+<tr><td><code>game_events</code></td><td><code>event_t</code></td><td>source-события (<code>player_hurt</code>, <code>bomb_planted</code>…)</td></tr>
+<tr><td><code>level_init</code></td><td>—</td><td>загрузка карты</td></tr>
+<tr><td><code>frame_stage</code></td><td><code>int</code></td><td>frame stage notify</td></tr>
+<tr><td><code>voice_message</code></td><td><code>recv_voice_data_t</code></td><td>входящий голос</td></tr>
+<tr><td><code>pre_anim_update</code></td><td><code>player_t</code></td><td>до апдейта анимации локалки</td></tr>
+<tr><td><code>post_anim_update</code></td><td><code>player_t</code></td><td>после — можно править animlayers/poseparams</td></tr>
+<tr><td><code>local_alpha</code></td><td><code>player_t</code></td><td>возврат 0..1 = альфа модели локалки</td></tr>
+<tr><td><code>draw_chams</code></td><td><code>material_t</code></td><td>кастомный chams рендер</td></tr>
+<tr><td><code>unload</code></td><td>—</td><td>при выгрузке скрипта</td></tr>
+</tbody>
+</table>
+
+<h3>Пример: render + createmove</h3>
+<pre><code><span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"render"</span>, <span class="kw">function</span>()
+    <span class="id">render</span>.<span class="fn">rect</span>(<span class="fn">vector</span>(<span class="num">10</span>,<span class="num">10</span>), <span class="fn">vector</span>(<span class="num">200</span>,<span class="num">40</span>), <span class="fn">color</span>(<span class="num">0</span>,<span class="num">0</span>,<span class="num">0</span>,<span class="num">160</span>))
+<span class="kw">end</span>)
+
+<span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"createmove"</span>, <span class="kw">function</span>(<span class="id">cmd</span>)
+    <span class="kw">if</span> <span class="id">utils</span>.<span class="fn">is_key_pressed</span>(<span class="num">0x20</span>) <span class="kw">then</span>     <span class="com">-- SPACE</span>
+        <span class="id">cmd</span>.<span class="id">buttons</span> <span class="op">=</span> <span class="id">bit</span>.<span class="fn">bor</span>(<span class="id">cmd</span>.<span class="id">buttons</span>, <span class="num">2</span>)        <span class="com">-- IN_JUMP</span>
+    <span class="kw">end</span>
+<span class="kw">end</span>)</code></pre>
+
+<h3>Пример: aim_ack — логирование промахов</h3>
+<pre><code><span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"aim_ack"</span>, <span class="kw">function</span>(<span class="id">shot</span>)
+    <span class="kw">if</span> <span class="id">shot</span>.<span class="id">damage</span> <span class="op">==</span> <span class="num">0</span> <span class="kw">then</span>
+        <span class="fn">print</span>(<span class="fn">string.format</span>(<span class="str">"missed: %s"</span>, <span class="id">shot</span>.<span class="id">miss_reason</span>))
+    <span class="kw">end</span>
+<span class="kw">end</span>)</code></pre>
+
+<h3>Пример: game_events</h3>
+<pre><code><span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"game_events"</span>, <span class="kw">function</span>(<span class="id">e</span>)
+    <span class="kw">if</span> <span class="id">e</span>:<span class="fn">get_name</span>() <span class="op">==</span> <span class="str">"player_hurt"</span> <span class="kw">then</span>
+        <span class="kw">local</span> <span class="id">victim</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get</span>(<span class="id">e</span>.<span class="id">userid</span>, <span class="kw">true</span>)
+        <span class="fn">print</span>(<span class="id">victim</span>:<span class="fn">get_name</span>(), <span class="id">e</span>.<span class="id">dmg_health</span>, <span class="id">e</span>.<span class="id">hitgroup</span>)
+    <span class="kw">end</span>
+<span class="kw">end</span>)</code></pre>
+</section>
+
+<section id="resolver">
+<h2>Custom resolver <span class="pill">NEW</span></h2>
+<p class="lead">Вызывается для каждого вражеского LagRecord <strong>после</strong> встроенного резолвера. Изменяй <code>ctx.side</code> напрямую.</p>
+
+<h3>Поля контекста</h3>
+<table>
+<thead><tr><th>Поле</th><th>Тип</th><th>Описание</th></tr></thead>
+<tbody>
+<tr><td><code>ctx.player</code></td><td>player_t</td><td>цель</td></tr>
+<tr><td><code>ctx.side</code></td><td>int (-1/0/+1)</td><td>read/write — финальный side</td></tr>
+<tr><td><code>ctx.player_state</code></td><td>int</td><td>0 standing, 1 moving, 2 air</td></tr>
+<tr><td><code>ctx.antiaim_type</code></td><td>int</td><td>0 none, 1 static, 2 jitter, 3 unknown</td></tr>
+<tr><td><code>ctx.resolver_type</code></td><td>int</td><td>0 none, 1 freestand, 2 logic, 3 anim, 4 bruteforce</td></tr>
+<tr><td><code>ctx.delta_positive</code></td><td>float</td><td>delta правой анимации</td></tr>
+<tr><td><code>ctx.delta_negative</code></td><td>float</td><td>delta левой анимации</td></tr>
+<tr><td><code>ctx.delta_center</code></td><td>float</td><td>delta центральной</td></tr>
+</tbody>
+</table>
+
+<h3>Пример 1 — бутфорс на основе промахов</h3>
+<pre><code><span class="kw">local</span> <span class="id">missed</span> <span class="op">=</span> {}     <span class="com">-- [ent_index] = side_to_try_next</span>
+
+<span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"aim_ack"</span>, <span class="kw">function</span>(<span class="id">shot</span>)
+    <span class="kw">if</span> <span class="id">shot</span>.<span class="id">damage</span> <span class="op">&gt;</span> <span class="num">0</span> <span class="kw">then return end</span>
+    <span class="kw">local</span> <span class="id">pl</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get</span>(<span class="id">shot</span>.<span class="id">target</span>, <span class="kw">true</span>)
+    <span class="kw">if not</span> <span class="id">pl</span> <span class="kw">then return end</span>
+    <span class="id">missed</span>[<span class="id">pl</span>:<span class="fn">ent_index</span>()] <span class="op">=</span> <span class="op">-</span>((<span class="id">missed</span>[<span class="id">pl</span>:<span class="fn">ent_index</span>()] <span class="kw">or</span> <span class="num">1</span>))
+<span class="kw">end</span>)
+
+<span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"resolver"</span>, <span class="kw">function</span>(<span class="id">ctx</span>)
+    <span class="kw">local</span> <span class="id">idx</span> <span class="op">=</span> <span class="id">ctx</span>.<span class="id">player</span>:<span class="fn">ent_index</span>()
+    <span class="kw">if</span> <span class="id">missed</span>[<span class="id">idx</span>] <span class="kw">and</span> <span class="id">ctx</span>.<span class="id">resolver_type</span> <span class="op">~=</span> <span class="num">3</span> <span class="kw">then</span> <span class="com">-- 3 = ANIM</span>
+        <span class="id">ctx</span>.<span class="id">side</span> <span class="op">=</span> <span class="id">missed</span>[<span class="id">idx</span>]
+    <span class="kw">end</span>
+<span class="kw">end</span>)</code></pre>
+
+<h3>Пример 2 — фристенд от себя</h3>
+<pre><code><span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"resolver"</span>, <span class="kw">function</span>(<span class="id">ctx</span>)
+    <span class="kw">local</span> <span class="id">lp</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get_local_player</span>()
+    <span class="kw">if not</span> <span class="id">lp</span> <span class="kw">or not</span> <span class="id">lp</span>:<span class="fn">is_alive</span>() <span class="kw">then return end</span>
+
+    <span class="kw">local</span> <span class="id">eye</span> <span class="op">=</span> <span class="id">ctx</span>.<span class="id">player</span>.<span class="id">m_vecOrigin</span> <span class="op">+</span> <span class="fn">vector</span>(<span class="num">0</span>, <span class="num">0</span>, <span class="num">64</span>)
+    <span class="kw">local</span> <span class="id">to_lp</span> <span class="op">=</span> (<span class="id">lp</span>:<span class="fn">get_eye_position</span>() <span class="op">-</span> <span class="id">eye</span>):<span class="fn">normalized</span>()
+
+    <span class="kw">local</span> <span class="id">right</span> <span class="op">=</span> <span class="id">to_lp</span>:<span class="fn">cross</span>(<span class="fn">vector</span>(<span class="num">0</span>,<span class="num">0</span>,<span class="num">1</span>))
+    <span class="kw">local</span> <span class="id">tr_l</span> <span class="op">=</span> <span class="id">utils</span>.<span class="fn">trace_line</span>(<span class="id">eye</span> <span class="op">-</span> <span class="id">right</span><span class="op">*</span><span class="num">20</span>, <span class="id">eye</span> <span class="op">-</span> <span class="id">right</span><span class="op">*</span><span class="num">20</span> <span class="op">+</span> <span class="id">to_lp</span><span class="op">*</span><span class="num">200</span>, <span class="num">0x4003</span>)
+    <span class="kw">local</span> <span class="id">tr_r</span> <span class="op">=</span> <span class="id">utils</span>.<span class="fn">trace_line</span>(<span class="id">eye</span> <span class="op">+</span> <span class="id">right</span><span class="op">*</span><span class="num">20</span>, <span class="id">eye</span> <span class="op">+</span> <span class="id">right</span><span class="op">*</span><span class="num">20</span> <span class="op">+</span> <span class="id">to_lp</span><span class="op">*</span><span class="num">200</span>, <span class="num">0x4003</span>)
+
+    <span class="kw">if</span> <span class="id">tr_l</span>.<span class="id">fraction</span> <span class="op">&lt;</span> <span class="id">tr_r</span>.<span class="id">fraction</span> <span class="kw">then</span> <span class="id">ctx</span>.<span class="id">side</span> <span class="op">=</span> <span class="num">-1</span>
+    <span class="kw">elseif</span> <span class="id">tr_r</span>.<span class="id">fraction</span> <span class="op">&lt;</span> <span class="id">tr_l</span>.<span class="id">fraction</span> <span class="kw">then</span> <span class="id">ctx</span>.<span class="id">side</span> <span class="op">=</span> <span class="num">1</span> <span class="kw">end</span>
+<span class="kw">end</span>)</code></pre>
+
+<div class="callout warn"><strong>Производительность:</strong> хук фаерится <em>на каждом тике лагкомпенсации каждого врага</em>. Никакого alloc/IO в горячем пути — кешируй таблицы заранее.</div>
+</section>
+
+<section id="ui">
+<h2>UI</h2>
+
+<table>
+<thead><tr><th>Функция</th><th>Возвращает</th></tr></thead>
+<tbody>
+<tr><td><code>ui.tab(name, icon)</code></td><td>tab</td></tr>
+<tr><td><code>ui.groupbox(tab, name)</code></td><td>groupbox</td></tr>
+<tr><td><code>ui.find(tab, gb, name [, type])</code></td><td>встроенный виджет</td></tr>
+<tr><td><code>ui.is_open()</code></td><td>bool</td></tr>
+<tr><td><code>ui.get_binds()</code></td><td>table&lt;keybind&gt;</td></tr>
+</tbody>
+</table>
+
+<h3>Создание интерфейса</h3>
+<pre><code><span class="kw">local</span> <span class="id">gb</span> <span class="op">=</span> <span class="id">ui</span>.<span class="fn">groupbox</span>(<span class="str">"Misc"</span>, <span class="str">"My script"</span>)
+
+<span class="kw">local</span> <span class="id">enabled</span>  <span class="op">=</span> <span class="id">gb</span>:<span class="fn">checkbox</span>(<span class="str">"Enable"</span>)
+<span class="kw">local</span> <span class="id">limit</span>    <span class="op">=</span> <span class="id">gb</span>:<span class="fn">slider_int</span>(<span class="str">"Limit"</span>, <span class="num">0</span>, <span class="num">100</span>, <span class="num">50</span>)
+<span class="kw">local</span> <span class="id">mult</span>     <span class="op">=</span> <span class="id">gb</span>:<span class="fn">slider_float</span>(<span class="str">"Multiplier"</span>, <span class="num">0</span>, <span class="num">2</span>, <span class="num">1</span>)
+<span class="kw">local</span> <span class="id">trigger</span>  <span class="op">=</span> <span class="id">gb</span>:<span class="fn">keybind</span>(<span class="str">"Trigger"</span>)
+<span class="kw">local</span> <span class="id">tint</span>     <span class="op">=</span> <span class="id">gb</span>:<span class="fn">color_picker</span>(<span class="str">"Tint"</span>)
+<span class="kw">local</span> <span class="id">mode</span>     <span class="op">=</span> <span class="id">gb</span>:<span class="fn">combo</span>(<span class="str">"Mode"</span>, <span class="str">"Idle"</span>, <span class="str">"Active"</span>, <span class="str">"Forced"</span>)
+<span class="kw">local</span> <span class="id">flags</span>    <span class="op">=</span> <span class="id">gb</span>:<span class="fn">multicombo</span>(<span class="str">"Flags"</span>, <span class="str">"On peek"</span>, <span class="str">"In air"</span>, <span class="str">"Crouching"</span>)
+<span class="kw">local</span> <span class="id">action</span>   <span class="op">=</span> <span class="id">gb</span>:<span class="fn">button</span>(<span class="str">"Reset"</span>)
+
+<span class="id">action</span>:<span class="fn">set_callback</span>(<span class="kw">function</span>() <span class="fn">print</span>(<span class="str">"reset"</span>) <span class="kw">end</span>)
+<span class="id">enabled</span>:<span class="fn">set_callback</span>(<span class="kw">function</span>() <span class="id">limit</span>:<span class="fn">visible</span>(<span class="id">enabled</span>:<span class="fn">get</span>()) <span class="kw">end</span>)
+
+<span class="com">-- read values</span>
+<span class="kw">if</span> <span class="id">enabled</span>:<span class="fn">get</span>() <span class="kw">and</span> <span class="id">flags</span>:<span class="fn">get</span>(<span class="num">0</span>) <span class="kw">then</span>
+    <span class="kw">local</span> <span class="id">col</span> <span class="op">=</span> <span class="id">tint</span>:<span class="fn">get</span>()
+    <span class="fn">print</span>(<span class="id">col</span>.<span class="id">r</span>, <span class="id">col</span>.<span class="id">g</span>, <span class="id">col</span>.<span class="id">b</span>)
+<span class="kw">end</span></code></pre>
+
+<h3>Найти встроенный виджет</h3>
+<pre><code><span class="kw">local</span> <span class="id">peek_assist</span> <span class="op">=</span> <span class="id">ui</span>.<span class="fn">find</span>(<span class="str">"Aimbot"</span>, <span class="str">"Aimbot"</span>, <span class="str">"Peek Assist"</span>, <span class="num">0</span>)
+<span class="kw">local</span> <span class="id">peek_key</span>    <span class="op">=</span> <span class="id">ui</span>.<span class="fn">find</span>(<span class="str">"Aimbot"</span>, <span class="str">"Aimbot"</span>, <span class="str">"Peek Assist key"</span>)
+
+<span class="kw">if</span> <span class="id">peek_assist</span>:<span class="fn">get</span>() <span class="kw">and</span> <span class="id">peek_key</span>:<span class="fn">get</span>() <span class="kw">then</span>
+    <span class="com">-- peek активен</span>
+<span class="kw">end</span></code></pre>
+</section>
+
+<section id="widgets">
+<h2>Методы виджетов</h2>
+
+<table>
+<thead><tr><th>Виджет</th><th>Методы</th></tr></thead>
+<tbody>
+<tr><td>checkbox</td><td><code>:get() -> bool</code>, <code>:set(bool)</code>, <code>:set_callback(fn)</code>, <code>:visible(bool)</code></td></tr>
+<tr><td>slider_int / slider_float</td><td><code>:get()</code>, <code>:set(v)</code></td></tr>
+<tr><td>keybind</td><td><code>:get() -> bool active</code>, <code>:get_key() -> int VK</code>, <code>:get_mode() -> 0|1|2</code>, <code>:get_name() -> string</code></td></tr>
+<tr><td>color_picker</td><td><code>:get() -> color</code>, <code>:set(color)</code></td></tr>
+<tr><td>combo</td><td><code>:get() -> int index</code>, <code>:set(i)</code>, <code>:update_list(table)</code></td></tr>
+<tr><td>multicombo</td><td><code>:get(i) -> bool</code>, <code>:set(i, bool)</code></td></tr>
+<tr><td>button</td><td><code>:set_callback(fn)</code></td></tr>
+<tr><td>input</td><td><code>:get() -> string</code>, <code>:set(string)</code></td></tr>
+<tr><td>label</td><td><code>:set_text(string)</code></td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="entity">
+<h2>entity и player_t</h2>
+
+<pre><code><span class="kw">local</span> <span class="id">lp</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get_local_player</span>()
+<span class="kw">local</span> <span class="id">pl</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get</span>(<span class="id">ent_index</span>, <span class="kw">true</span>)   <span class="com">-- true = only players</span></code></pre>
+
+<h3>player_t (CBasePlayer)</h3>
+<pre><code><span class="id">pl</span>:<span class="fn">ent_index</span>()             <span class="com">-- int</span>
+<span class="id">pl</span>:<span class="fn">get_name</span>()              <span class="com">-- "user"</span>
+<span class="id">pl</span>:<span class="fn">is_player</span>()             <span class="com">-- bool</span>
+<span class="id">pl</span>:<span class="fn">is_alive</span>()              <span class="com">-- bool</span>
+<span class="id">pl</span>:<span class="fn">is_teammate</span>()           <span class="com">-- bool</span>
+<span class="id">pl</span>:<span class="fn">is_dormant</span>()            <span class="com">-- bool</span>
+<span class="id">pl</span>:<span class="fn">get_active_weapon</span>()     <span class="com">-- weapon_t | nil</span>
+<span class="id">pl</span>:<span class="fn">get_animlayers</span>()        <span class="com">-- array of 13 animation_layer_t</span>
+<span class="id">pl</span>:<span class="fn">get_animstate</span>()         <span class="com">-- animation_state_t</span>
+<span class="id">pl</span>:<span class="fn">get_eye_position</span>()      <span class="com">-- vector</span>
+<span class="id">pl</span>:<span class="fn">get_hitbox_pos</span>(<span class="id">hitbox</span>)  <span class="com">-- vector</span>
+
+<span class="com">-- netvars</span>
+<span class="id">pl</span>.<span class="id">m_vecOrigin</span>, <span class="id">pl</span>.<span class="id">m_vecVelocity</span>
+<span class="id">pl</span>.<span class="id">m_fFlags</span>, <span class="id">pl</span>.<span class="id">m_iHealth</span>, <span class="id">pl</span>.<span class="id">m_iTeamNum</span>
+<span class="id">pl</span>.<span class="id">m_bIsScoped</span>, <span class="id">pl</span>.<span class="id">m_bIsDefusing</span>
+<span class="id">pl</span>.<span class="id">m_flDuckAmount</span>, <span class="id">pl</span>.<span class="id">m_angEyeAngles</span></code></pre>
+
+<h3>Пример: список врагов по дистанции</h3>
+<pre><code><span class="kw">local</span> <span class="id">lp</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get_local_player</span>()
+<span class="kw">if not</span> <span class="id">lp</span> <span class="kw">then return end</span>
+
+<span class="kw">for</span> <span class="id">i</span> <span class="op">=</span> <span class="num">1</span>, <span class="id">globals</span>.<span class="id">max_players</span> <span class="kw">do</span>
+    <span class="kw">local</span> <span class="id">pl</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get</span>(<span class="id">i</span>, <span class="kw">true</span>)
+    <span class="kw">if</span> <span class="id">pl</span> <span class="kw">and</span> <span class="id">pl</span>:<span class="fn">is_alive</span>() <span class="kw">and not</span> <span class="id">pl</span>:<span class="fn">is_teammate</span>() <span class="kw">then</span>
+        <span class="kw">local</span> <span class="id">d</span> <span class="op">=</span> (<span class="id">pl</span>.<span class="id">m_vecOrigin</span> <span class="op">-</span> <span class="id">lp</span>.<span class="id">m_vecOrigin</span>):<span class="fn">length</span>()
+        <span class="fn">print</span>(<span class="id">pl</span>:<span class="fn">get_name</span>(), <span class="fn">math.floor</span>(<span class="id">d</span>))
+    <span class="kw">end</span>
+<span class="kw">end</span></code></pre>
+</section>
+
+<section id="globals">
+<h2>globals</h2>
+<pre><code><span class="id">globals</span>.<span class="id">curtime</span>, <span class="id">globals</span>.<span class="id">realtime</span>, <span class="id">globals</span>.<span class="id">frametime</span>
+<span class="id">globals</span>.<span class="id">tickcount</span>, <span class="id">globals</span>.<span class="id">framecount</span>, <span class="id">globals</span>.<span class="id">tickinterval</span>
+<span class="id">globals</span>.<span class="id">max_players</span>
+<span class="id">globals</span>.<span class="id">is_connected</span>, <span class="id">globals</span>.<span class="id">is_in_game</span>
+<span class="id">globals</span>.<span class="id">choked_commands</span>
+<span class="id">globals</span>.<span class="id">commandack</span>, <span class="id">globals</span>.<span class="id">commandack_prev</span>, <span class="id">globals</span>.<span class="id">last_outgoing_command</span>
+<span class="id">globals</span>.<span class="id">server_tick</span>, <span class="id">globals</span>.<span class="id">client_tick</span>, <span class="id">globals</span>.<span class="id">delta_tick</span></code></pre>
+
+<h3>Пример: плавная анимация</h3>
+<pre><code><span class="kw">local</span> <span class="id">a</span> <span class="op">=</span> <span class="num">0</span>
+<span class="kw">function</span> <span class="fn">anim</span>(<span class="id">cur</span>, <span class="id">target</span>, <span class="id">speed</span>)
+    <span class="kw">return</span> <span class="id">cur</span> <span class="op">+</span> (<span class="id">target</span> <span class="op">-</span> <span class="id">cur</span>) <span class="op">*</span> <span class="id">globals</span>.<span class="id">frametime</span> <span class="op">*</span> (<span class="id">speed</span> <span class="kw">or</span> <span class="num">8</span>)
+<span class="kw">end</span>
+
+<span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"render"</span>, <span class="kw">function</span>()
+    <span class="id">a</span> <span class="op">=</span> <span class="fn">anim</span>(<span class="id">a</span>, <span class="id">ui</span>.<span class="fn">is_open</span>() <span class="kw">and</span> <span class="num">1</span> <span class="kw">or</span> <span class="num">0</span>, <span class="num">16</span>)
+<span class="kw">end</span>)</code></pre>
+</section>
+
+<section id="rage">
+<h2>rage</h2>
+<table>
+<thead><tr><th>Функция</th><th>Возвращает</th></tr></thead>
+<tbody>
+<tr><td><code>rage.get_antiaim_yaw()</code></td><td>float</td></tr>
+<tr><td><code>rage.get_antiaim_target()</code></td><td>player_t | nil</td></tr>
+<tr><td><code>rage.get_exploit_charge()</code></td><td>float 0..1</td></tr>
+<tr><td><code>rage.is_defensive_active()</code></td><td>bool</td></tr>
+<tr><td><code>rage.get_defensive_ticks()</code></td><td>int</td></tr>
+<tr><td><code>rage.is_shifting()</code></td><td>bool</td></tr>
+<tr><td><code>rage.force_teleport()</code></td><td>—</td></tr>
+<tr><td><code>rage.force_charge()</code></td><td>—</td></tr>
+<tr><td><code>rage.override_tickbase_shift(n)</code></td><td>—</td></tr>
+</tbody>
+</table>
+
+<h3>Пример: индикатор exploit charge</h3>
+<pre><code><span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"render"</span>, <span class="kw">function</span>()
+    <span class="kw">local</span> <span class="id">ss</span> <span class="op">=</span> <span class="id">render</span>.<span class="fn">screen_size</span>()
+    <span class="kw">local</span> <span class="id">pos</span> <span class="op">=</span> <span class="fn">vector</span>(<span class="id">ss</span>.<span class="id">x</span><span class="op">*</span><span class="num">0.5</span> <span class="op">-</span> <span class="num">50</span>, <span class="id">ss</span>.<span class="id">y</span><span class="op">*</span><span class="num">0.25</span>)
+    <span class="kw">local</span> <span class="id">w</span> <span class="op">=</span> <span class="num">100</span> <span class="op">*</span> <span class="id">rage</span>.<span class="fn">get_exploit_charge</span>()
+    <span class="id">render</span>.<span class="fn">rect</span>(<span class="id">pos</span>, <span class="id">pos</span> <span class="op">+</span> <span class="fn">vector</span>(<span class="num">100</span>, <span class="num">3</span>), <span class="fn">color</span>(<span class="num">30</span>,<span class="num">30</span>,<span class="num">40</span>))
+    <span class="id">render</span>.<span class="fn">rect</span>(<span class="id">pos</span>, <span class="id">pos</span> <span class="op">+</span> <span class="fn">vector</span>(<span class="id">w</span>, <span class="num">3</span>),   <span class="fn">color</span>(<span class="num">139</span>,<span class="num">92</span>,<span class="num">246</span>))
+<span class="kw">end</span>)</code></pre>
+</section>
+
+<section id="antiaim">
+<h2>antiaim_context_t</h2>
+<p class="lead">Аргумент колбэка <code>"antiaim"</code>. Любой вызов переопределяет соответствующий параметр на этот тик.</p>
+<pre><code><span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"antiaim"</span>, <span class="kw">function</span>(<span class="id">aa</span>)
+    <span class="kw">if not</span> <span class="id">rage</span>.<span class="fn">is_defensive_active</span>() <span class="kw">then return end</span>
+
+    <span class="id">aa</span>:<span class="fn">pitch</span>(<span class="num">-89</span>)
+    <span class="id">aa</span>:<span class="fn">yaw_offset</span>(<span class="num">120</span>)
+    <span class="id">aa</span>:<span class="fn">desync</span>(<span class="kw">true</span>)
+    <span class="id">aa</span>:<span class="fn">desync_side</span>(<span class="num">-1</span>)
+    <span class="id">aa</span>:<span class="fn">desync_angle</span>(<span class="num">60</span>)
+<span class="kw">end</span>)</code></pre>
+</section>
+
+<section id="render">
+<h2>render</h2>
+<p class="lead">Все цвета — <code>color(r, g, b, a)</code> (0..255). Точки — <code>vector(x, y)</code>.</p>
+
+<table>
+<thead><tr><th>Функция</th><th>Сигнатура</th></tr></thead>
+<tbody>
+<tr><td>line</td><td><code>render.line(p1, p2, color)</code></td></tr>
+<tr><td>rect</td><td><code>render.rect(p1, p2, color)</code> filled</td></tr>
+<tr><td>rect_outline</td><td><code>render.rect_outline(p1, p2, color, thickness)</code></td></tr>
+<tr><td>gradient</td><td><code>render.gradient(p1, p2, c_tl, c_tr, c_bl, c_br)</code></td></tr>
+<tr><td>circle</td><td><code>render.circle(center, radius, color)</code></td></tr>
+<tr><td>circle_outline</td><td><code>render.circle_outline(center, radius, color, thickness)</code></td></tr>
+<tr><td>circle_3d</td><td><code>render.circle_3d(world_pos, radius, color, segments)</code></td></tr>
+<tr><td>text</td><td><code>render.text(font_id, pos, color, flags, str)</code></td></tr>
+<tr><td>measure_text</td><td><code>render.measure_text(font_id, str) -> vector</code></td></tr>
+<tr><td>poly / poly_line</td><td><code>render.poly(points[], color)</code></td></tr>
+<tr><td>world_to_screen</td><td><code>render.world_to_screen(world) -> vector|nil</code></td></tr>
+<tr><td>screen_size</td><td><code>render.screen_size() -> vector</code></td></tr>
+<tr><td>camera_angles</td><td><code>render.camera_angles() -> qangle</code></td></tr>
+<tr><td>load_image</td><td><code>render.load_image(bytes, vector(w,h)) -> id</code></td></tr>
+<tr><td>texture</td><td><code>render.texture(id, pos, size, color)</code></td></tr>
+<tr><td>blur</td><td><code>render.blur(p1, p2, strength)</code></td></tr>
+<tr><td>push_clip_rect / pop_clip_rect</td><td>—</td></tr>
+</tbody>
+</table>
+
+<div class="callout"><strong>Флаги текста:</strong> <code>""</code> normal, <code>"c"</code> centered, <code>"co"</code> centered + outline, <code>"d"</code> drop shadow, <code>"do"</code> drop + outline.</div>
+
+<h3>Пример: world-to-screen бокс над врагом</h3>
+<pre><code><span class="id">client</span>.<span class="fn">add_callback</span>(<span class="str">"render"</span>, <span class="kw">function</span>()
+    <span class="kw">for</span> <span class="id">i</span> <span class="op">=</span> <span class="num">1</span>, <span class="id">globals</span>.<span class="id">max_players</span> <span class="kw">do</span>
+        <span class="kw">local</span> <span class="id">pl</span> <span class="op">=</span> <span class="id">entity</span>.<span class="fn">get</span>(<span class="id">i</span>, <span class="kw">true</span>)
+        <span class="kw">if</span> <span class="id">pl</span> <span class="kw">and</span> <span class="id">pl</span>:<span class="fn">is_alive</span>() <span class="kw">and not</span> <span class="id">pl</span>:<span class="fn">is_teammate</span>() <span class="kw">then</span>
+            <span class="kw">local</span> <span class="id">head</span> <span class="op">=</span> <span class="id">render</span>.<span class="fn">world_to_screen</span>(<span class="id">pl</span>:<span class="fn">get_eye_position</span>())
+            <span class="kw">if</span> <span class="id">head</span> <span class="kw">then</span>
+                <span class="id">render</span>.<span class="fn">text</span>(<span class="num">1</span>, <span class="id">head</span> <span class="op">-</span> <span class="fn">vector</span>(<span class="num">0</span>, <span class="num">14</span>), <span class="fn">color</span>(<span class="num">255</span>,<span class="num">255</span>,<span class="num">255</span>), <span class="str">"c"</span>, <span class="id">pl</span>:<span class="fn">get_name</span>())
+            <span class="kw">end</span>
+        <span class="kw">end</span>
+    <span class="kw">end</span>
+<span class="kw">end</span>)</code></pre>
+</section>
+
+<section id="utils">
+<h2>utils</h2>
+<table>
+<thead><tr><th>Функция</th><th>Описание</th></tr></thead>
+<tbody>
+<tr><td><code>utils.random_int(min, max)</code></td><td>—</td></tr>
+<tr><td><code>utils.random_float(min, max)</code></td><td>—</td></tr>
+<tr><td><code>utils.random_seed(seed)</code></td><td>—</td></tr>
+<tr><td><code>utils.console_exec(cmd)</code></td><td>выполнить cvar/команду игры</td></tr>
+<tr><td><code>utils.is_key_pressed(vk)</code></td><td>VK code</td></tr>
+<tr><td><code>utils.get_mouse_position()</code></td><td>vector</td></tr>
+<tr><td><code>utils.trace_line(start, end, mask)</code></td><td>trace_t</td></tr>
+<tr><td><code>utils.trace_hull(start, end, mins, maxs, mask)</code></td><td>trace_t</td></tr>
+<tr><td><code>utils.pattern_scan(module, pattern)</code></td><td>адрес</td></tr>
+<tr><td><code>utils.create_interface(module, name)</code></td><td>ptr</td></tr>
+<tr><td><code>utils.send_voice_message(bytes)</code></td><td>—</td></tr>
+</tbody>
+</table>
+
+<h3>Пример: проверка обзора через трейс</h3>
+<pre><code><span class="kw">local</span> <span class="id">MASK_SHOT</span> <span class="op">=</span> <span class="num">0x4600400B</span>
+
+<span class="kw">function</span> <span class="fn">visible</span>(<span class="id">from</span>, <span class="id">to</span>)
+    <span class="kw">local</span> <span class="id">tr</span> <span class="op">=</span> <span class="id">utils</span>.<span class="fn">trace_line</span>(<span class="id">from</span>, <span class="id">to</span>, <span class="id">MASK_SHOT</span>)
+    <span class="kw">return</span> <span class="id">tr</span>.<span class="id">fraction</span> <span class="op">==</span> <span class="num">1</span>
+<span class="kw">end</span></code></pre>
+</section>
+
+<section id="files">
+<h2>files / json</h2>
+<pre><code><span class="kw">if not</span> <span class="id">files</span>.<span class="fn">exists</span>(<span class="str">"my_data.json"</span>) <span class="kw">then</span>
+    <span class="id">files</span>.<span class="fn">write</span>(<span class="str">"my_data.json"</span>, <span class="id">json</span>.<span class="fn">stringify</span>({ <span class="id">runs</span> <span class="op">=</span> <span class="num">0</span> }))
+<span class="kw">end</span>
+
+<span class="kw">local</span> <span class="id">raw</span> <span class="op">=</span> <span class="id">files</span>.<span class="fn">read</span>(<span class="str">"my_data.json"</span>)
+<span class="kw">local</span> <span class="id">data</span> <span class="op">=</span> <span class="id">json</span>.<span class="fn">parse</span>(<span class="id">raw</span>)
+<span class="id">data</span>.<span class="id">runs</span> <span class="op">=</span> <span class="id">data</span>.<span class="id">runs</span> <span class="op">+</span> <span class="num">1</span>
+<span class="id">files</span>.<span class="fn">write</span>(<span class="str">"my_data.json"</span>, <span class="id">json</span>.<span class="fn">stringify</span>(<span class="id">data</span>))</code></pre>
+<p>Пути относительные к рабочей директории игры.</p>
+</section>
+
+<section id="network">
+<h2>network</h2>
+<pre><code><span class="id">network</span>.<span class="fn">get</span>(<span class="str">"https://api.github.com/zen"</span>, <span class="kw">function</span>(<span class="id">body</span>, <span class="id">status</span>)
+    <span class="kw">if</span> <span class="id">status</span> <span class="op">==</span> <span class="num">200</span> <span class="kw">then</span>
+        <span class="fn">print</span>(<span class="id">body</span>)
+    <span class="kw">end</span>
+<span class="kw">end</span>)</code></pre>
+<div class="callout warn"><strong>Async:</strong> колбэк может прилететь через несколько кадров. Не блокируй им горячий путь.</div>
+</section>
+
+<footer>Immortality &middot; private build &middot; Lua API documentation</footer>
+
+</main>
+</div>
+</body>
+</html>
